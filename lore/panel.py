@@ -21,6 +21,7 @@ from lore.types import (
     POLE_STANY,
     POLE_TEKST,
     POLE_ŹRÓDŁO,
+    REL_KOLIGUJE,
     RELACJE_LORE,
     TypLore,
 )
@@ -34,6 +35,89 @@ _POLA_EDYCJI: dict[str, tuple[str, ...]] = {
     TypLore.SCENA.value: (POLE_NOTATKA, POLE_OPIS),
     TypLore.INNE.value: (POLE_NOTATKA, POLE_OPIS, POLE_TEKST),
 }
+
+
+def _okno_modalne(parent: tk.Misc, tytul: str) -> tk.Toplevel:
+    dlg = tk.Toplevel(parent)
+    dlg.title(tytul)
+    dlg.transient(parent.winfo_toplevel())
+    dlg.resizable(False, False)
+    return dlg
+
+
+def _wybierz_relacje(
+    parent: tk.Misc,
+    *,
+    tytul: str,
+    cele: list[str],
+    relacje: list[str],
+    domyslna: str,
+) -> Optional[tuple[str, str]]:
+    """Dialog „Połącz z…”: cel (lista wpisów, można wpisać) + relacja (tylko z listy)."""
+    dlg = _okno_modalne(parent, tytul)
+    frm = ttk.Frame(dlg, padding=10)
+    frm.pack(fill="both", expand=True)
+    cel_var = tk.StringVar()
+    rel_var = tk.StringVar(value=domyslna if domyslna in relacje else relacje[0])
+    ttk.Label(frm, text=t("panel.connect_target")).grid(row=0, column=0, sticky="w", pady=2)
+    cel_box = ttk.Combobox(frm, textvariable=cel_var, values=cele, width=32)
+    cel_box.grid(row=0, column=1, sticky="ew", pady=2)
+    ttk.Label(frm, text=t("panel.connect_relation")).grid(row=1, column=0, sticky="w", pady=2)
+    ttk.Combobox(
+        frm, textvariable=rel_var, values=relacje, state="readonly", width=32
+    ).grid(row=1, column=1, sticky="ew", pady=2)
+    wynik: list[tuple[str, str]] = []
+
+    def ok(_e: Any = None) -> None:
+        cel = cel_var.get().strip()
+        if not cel:
+            cel_box.focus_set()
+            return
+        wynik.append((cel, rel_var.get()))
+        dlg.destroy()
+
+    btns = ttk.Frame(frm)
+    btns.grid(row=2, column=0, columnspan=2, sticky="e", pady=(8, 0))
+    ttk.Button(btns, text="OK", command=ok).pack(side="left", padx=2)
+    ttk.Button(btns, text=t("dialog.cancel"), command=dlg.destroy).pack(side="left", padx=2)
+    dlg.bind("<Return>", ok)
+    dlg.bind("<Escape>", lambda _e: dlg.destroy())
+    cel_box.focus_set()
+    dlg.grab_set()
+    dlg.wait_window()
+    return wynik[0] if wynik else None
+
+
+def _wybierz_z_listy(parent: tk.Misc, tytul: str, pozycje: list[str]) -> Optional[int]:
+    """Dialog „Rozłącz…”: wybór jednej relacji z listy."""
+    dlg = _okno_modalne(parent, tytul)
+    frm = ttk.Frame(dlg, padding=10)
+    frm.pack(fill="both", expand=True)
+    lb = tk.Listbox(frm, height=min(12, max(3, len(pozycje))), width=56)
+    style_listbox(lb)
+    for p in pozycje:
+        lb.insert(tk.END, p)
+    lb.selection_set(0)
+    lb.pack(fill="both", expand=True)
+    wynik: list[int] = []
+
+    def ok(_e: Any = None) -> None:
+        sel = lb.curselection()
+        if sel:
+            wynik.append(int(sel[0]))
+            dlg.destroy()
+
+    btns = ttk.Frame(frm)
+    btns.pack(anchor="e", pady=(8, 0))
+    ttk.Button(btns, text="OK", command=ok).pack(side="left", padx=2)
+    ttk.Button(btns, text=t("dialog.cancel"), command=dlg.destroy).pack(side="left", padx=2)
+    lb.bind("<Double-Button-1>", ok)
+    dlg.bind("<Return>", ok)
+    dlg.bind("<Escape>", lambda _e: dlg.destroy())
+    lb.focus_set()
+    dlg.grab_set()
+    dlg.wait_window()
+    return wynik[0] if wynik else None
 
 
 def pola_do_edycji(typ: str) -> tuple[str, ...]:
@@ -235,6 +319,7 @@ class LorePanel(ttk.Frame):
         ttk.Button(act, text=t("panel.link_chapter"), command=self._powiaz).pack(fill="x", pady=1)
         ttk.Button(act, text=t("panel.link_other"), command=self._dlg_powiaz).pack(fill="x", pady=1)
         ttk.Button(act, text=t("panel.connect"), command=self._dlg_polacz).pack(fill="x", pady=1)
+        ttk.Button(act, text=t("panel.disconnect"), command=self._dlg_rozlacz).pack(fill="x", pady=1)
         ttk.Button(act, text=t("panel.unlink"), command=self._odlacz).pack(fill="x", pady=1)
         ttk.Button(act, text=t("panel.edit_entry"), command=self._dlg_edytuj).pack(fill="x", pady=1)
         ttk.Button(act, text=t("panel.delete_entry"), command=self._usun_wpis).pack(fill="x", pady=1)
@@ -840,19 +925,50 @@ class LorePanel(ttk.Frame):
     def _dlg_polacz(self) -> None:
         a = self._selected_name()
         if not a:
-            messagebox.showinfo("Lore", "Wybierz pierwszy element z listy.", parent=self)
+            messagebox.showinfo("Lore", t("panel.select_first"), parent=self)
             return
-        b = simpledialog.askstring("Połącz", "Drugi element (nazwa):", parent=self)
-        if not b:
+        try:
+            kandydaci = [n for n in self._lore.wszystkie_wpisy() if n != a]
+        except Exception as e:
+            messagebox.showerror("Lore", str(e), parent=self)
             return
-        rel = simpledialog.askstring(
-            "Połącz",
-            f"Relacja ({', '.join(RELACJE_LORE[:4])}…):",
-            initialvalue="koliguje z",
-            parent=self,
-        ) or "koliguje z"
+        wynik = _wybierz_relacje(
+            self,
+            tytul=t("panel.connect_title", name=a),
+            cele=kandydaci,
+            relacje=RELACJE_LORE,
+            domyslna=REL_KOLIGUJE,
+        )
+        if not wynik:
+            return
+        b, rel = wynik
         try:
             self._lore.polacz(a, b, rel)
+            self._lore.zapisz()
+            self.odswiez()
+        except Exception as e:
+            messagebox.showerror("Lore", str(e), parent=self)
+
+    def _dlg_rozlacz(self) -> None:
+        a = self._selected_name()
+        if not a:
+            messagebox.showinfo("Lore", t("panel.select_first"), parent=self)
+            return
+        try:
+            relacje = self._lore.relacje(a)
+        except Exception as e:
+            messagebox.showerror("Lore", str(e), parent=self)
+            return
+        if not relacje:
+            messagebox.showinfo("Lore", t("panel.no_relations", name=a), parent=self)
+            return
+        opisy = [f"{r['z']}  —{r['etykieta']}→  {r['do']}" for r in relacje]
+        idx = _wybierz_z_listy(self, t("panel.disconnect_title", name=a), opisy)
+        if idx is None:
+            return
+        r = relacje[idx]
+        try:
+            self._lore.rozlacz(r["z"], r["do"], r["relacja"])
             self._lore.zapisz()
             self.odswiez()
         except Exception as e:

@@ -47,6 +47,8 @@ from lore.types import (
     RELACJE_LORE,
     TYPY_LORE,
     TypLore,
+    relacja_etykieta,
+    relacja_klucz,
 )
 
 
@@ -349,9 +351,12 @@ class LoreStore:
         dokad: str,
         relacja: str,
     ) -> None:
-        rel_key = REL_TO_GRAPH.get(relacja, self._slug_rel(relacja))
+        """Jedyne miejsce tworzenia relacji — wpis↔wpis i wpis↔rozdział."""
+        rel_key = self._rel_key(relacja)
         a = self._sanitize_entity(skad)
         b = self._sanitize_entity(dokad)
+        if a == b:
+            raise LoreBackendError("Nie można połączyć wpisu z samym sobą.")
         if not self.encja_istnieje(a):
             raise LoreBackendError(f"Nie ma wpisu „{skad}”.")
         if not self.encja_istnieje(b):
@@ -361,14 +366,51 @@ class LoreStore:
         self._dotknij(b)
         self._oznacz_brudne()
 
-    def rozlacz(self, skad: str, dokad: str, relacja: str) -> None:
-        rel_key = REL_TO_GRAPH.get(relacja, self._slug_rel(relacja))
+    def rozlacz(
+        self,
+        skad: str,
+        dokad: str,
+        relacja: Optional[str] = None,
+    ) -> int:
+        """Jedyne miejsce usuwania relacji.
+
+        relacja=None → wszystkie relacje między wpisami, w obu kierunkach.
+        Zwraca liczbę usuniętych relacji; 0 → LoreBackendError (nie było czego rozłączyć).
+        """
+        rel_key = self._rel_key(relacja) if relacja else None
         a = self._sanitize_entity(skad)
         b = self._sanitize_entity(dokad)
-        self._run_line(f'ROZŁĄCZ "{_esc(a)}" Z "{_esc(b)}" JAKO "{_esc(rel_key)}"')
-        self._dotknij(a)
-        self._dotknij(b)
+        removed = self._rozlacz_kierunek(a, b, rel_key)
+        if rel_key is None:
+            removed += self._rozlacz_kierunek(b, a, None)
+        if not removed:
+            opis = f" jako „{relacja_etykieta(rel_key)}”" if rel_key else ""
+            raise LoreBackendError(f"„{skad}” i „{dokad}” nie są połączone{opis}.")
+        for n in (a, b):
+            if self.encja_istnieje(n):
+                self._dotknij(n)
         self._oznacz_brudne()
+        return removed
+
+    def relacje(self, encja: str) -> List[Dict[str, str]]:
+        """Relacje wpisu w obu kierunkach: [{"z", "do", "relacja", "etykieta"}]."""
+        name = self._sanitize_entity(encja)
+        out: List[Dict[str, str]] = []
+        seen: set[tuple] = set()
+
+        def add(a: str, b: str, key: str) -> None:
+            if (a, b, key) in seen:
+                return
+            seen.add((a, b, key))
+            out.append({"z": a, "do": b, "relacja": key, "etykieta": relacja_etykieta(key)})
+
+        for rel in self._relacje_wychodzace(name):
+            add(name, rel["target"], rel["relation"])
+        for other in self.sasiedzi(name, promien=1):
+            for rel in self._relacje_wychodzace(other):
+                if rel["target"] == name:
+                    add(other, name, rel["relation"])
+        return out
 
     def usun_encje(self, encja: str) -> None:
         """Trwale usuwa wpis lore (postać, pomysł, wpływ…)."""
@@ -395,55 +437,46 @@ class LoreStore:
             doc = self._dokument_z_pliku(sciezka_pliku)
         if not doc:
             raise LoreBackendError("Brak otwartego dokumentu — otwórz plik w edytorze.")
-        a = self._sanitize_entity(encja)
-        removed = self._rozlacz_jesli_polaczone(a, doc)
-        if not removed:
-            removed = self._rozlacz_jesli_polaczone(doc, a)
-        if not removed:
-            raise LoreBackendError(f"„{encja}” nie jest powiązane z tym rozdziałem.")
-        self._dotknij(a)
+        try:
+            self.rozlacz(encja, doc)
+        except LoreBackendError:
+            raise LoreBackendError(f"„{encja}” nie jest powiązane z tym rozdziałem.") from None
         self._odswiez_indeksy()
-        self._oznacz_brudne()
 
     def _rozlacz_wszystkie_relacje(self, encja: str) -> None:
         """Usuwa relacje przychodzące i wychodzące przed skasowaniem bąbla."""
         name = self._sanitize_entity(encja)
         for other in list(self.wszystkie_wpisy()):
-            if other == name:
-                continue
-            self._rozlacz_jesli_polaczone(other, name)
-            self._rozlacz_jesli_polaczone(name, other)
-        if self.encja_istnieje(name):
-            try:
-                data = self.podglad(name)
-                for rel in list(data.get("_relations") or []):
-                    if not isinstance(rel, dict):
-                        continue
-                    target = rel.get("target")
-                    rel_key = rel.get("relation", "")
-                    if target and rel_key:
-                        self._run_line(
-                            f'ROZŁĄCZ "{_esc(name)}" Z "{_esc(target)}" JAKO "{_esc(rel_key)}"'
-                        )
-            except LoreBackendError:
-                pass
+            if other != name:
+                self._rozlacz_kierunek(other, name, None)
+        for rel in self._relacje_wychodzace(name):
+            self._rozlacz_kierunek(name, rel["target"], None)
 
-    def _rozlacz_jesli_polaczone(self, skad: str, dokad: str) -> bool:
+    def _relacje_wychodzace(self, encja: str) -> List[Dict[str, str]]:
         try:
-            data = self.podglad(skad)
+            data = self.podglad(encja, surowe=True)
         except LoreBackendError:
-            return False
-        removed = False
+            return []
+        out: List[Dict[str, str]] = []
         for rel in data.get("_relations") or []:
             if not isinstance(rel, dict):
                 continue
-            if rel.get("target") != dokad:
+            target, key = rel.get("target"), rel.get("relation")
+            if target and key:
+                out.append({"target": str(target), "relation": str(key)})
+        return out
+
+    def _rozlacz_kierunek(self, skad: str, dokad: str, rel_key: Optional[str]) -> int:
+        removed = 0
+        for rel in self._relacje_wychodzace(skad):
+            if rel["target"] != dokad:
                 continue
-            rel_key = rel.get("relation", "")
-            if not rel_key:
+            if rel_key is not None and rel["relation"] != rel_key:
                 continue
-            self._run_line(f'ROZŁĄCZ "{_esc(skad)}" Z "{_esc(dokad)}" JAKO "{_esc(rel_key)}"')
-            removed = True
+            self._run_line(
+                f'ROZŁĄCZ "{_esc(skad)}" Z "{_esc(dokad)}" JAKO "{_esc(rel["relation"])}"'
+            )
+            removed += 1
         return removed
 
     def graf_powiazan(
@@ -466,19 +499,16 @@ class LoreStore:
             visited.update(nxt)
             frontier = nxt
 
-        rel_labels = {v: k for k, v in REL_TO_GRAPH.items()}
         nodes: List[Dict[str, Any]] = []
         edges: List[Dict[str, Any]] = []
         seen_edges: set[tuple] = set()
 
         for name in sorted(visited):
-            data = self.podglad(name)
+            data = self.podglad(name, surowe=True)
             nodes.append({"id": name, "typ": data.get("Typ", "Inne")})
-            for rel in data.get("_relations") or []:
-                if not isinstance(rel, dict):
-                    continue
-                rel_key = rel.get("relation", "")
-                target = rel.get("target", "")
+            for rel in self._relacje_wychodzace(name):
+                rel_key = rel["relation"]
+                target = rel["target"]
                 if target not in visited:
                     continue
                 edge_key = (name, target, rel_key)
@@ -488,7 +518,7 @@ class LoreStore:
                 edges.append({
                     "from": name,
                     "to": target,
-                    "rel": rel_labels.get(rel_key, rel_key.replace("_", " ")),
+                    "rel": relacja_etykieta(rel_key),
                 })
 
         return {"seed": seed_name, "nodes": nodes, "edges": edges}
@@ -503,15 +533,7 @@ class LoreStore:
                 strict=False,
             )
             out.update(row.get("matches") or [])
-        try:
-            data = self.podglad(name)
-            for rel in data.get("_relations") or []:
-                if isinstance(rel, dict):
-                    target = rel.get("target")
-                    if target:
-                        out.add(str(target))
-        except LoreBackendError:
-            pass
+        out.update(rel["target"] for rel in self._relacje_wychodzace(name))
         out.discard(name)
         return sorted(out)
 
@@ -567,7 +589,6 @@ class LoreStore:
         if not doc:
             raise LoreBackendError("Brak otwartego dokumentu — otwórz i zapisz plik rozdziału w edytorze.")
         self.polacz(enc, doc, relacja)
-        self._dotknij(enc)
 
     def lore_przy_dokumencie(
         self,
@@ -1011,9 +1032,11 @@ class LoreStore:
         return validate_world_name(name)
 
     @staticmethod
-    def _slug_rel(label: str) -> str:
-        s = re.sub(r"[^\w]", "_", label.lower(), flags=re.UNICODE)
-        return re.sub(r"_+", "_", s).strip("_")[:32] or "powiazanie"
+    def _rel_key(relacja: str) -> str:
+        try:
+            return relacja_klucz(relacja)
+        except ValueError as e:
+            raise LoreBackendError(str(e)) from None
 
     def _dokument_z_pliku(self, path: str) -> str:
         p = Path(path).resolve()

@@ -110,13 +110,15 @@ def ostatni_rozdzial_wystapienia(
     relacje: List[Dict[str, Any]],
     kolejnosc: List[Tuple[int, str, str]],
 ) -> Optional[int]:
-    """Najwyższy indeks rozdziału (1-based), w którym encja ma relację wystepuje_w."""
+    """Najwyższy indeks rozdziału (1-based), z którym encja jest powiązana.
+
+    Liczy się każda relacja do rozdziału (występuje w, koliguje z, inspiruje…) —
+    tak samo jak lista „Powiązane z tym plikiem” w panelu.
+    """
     doc_indices = {doc_id: idx for idx, doc_id, _ in kolejnosc}
     best: Optional[int] = None
     for rel in relacje:
         if not isinstance(rel, dict):
-            continue
-        if rel.get("relation") != "wystepuje_w":
             continue
         target = rel.get("target")
         if not target:

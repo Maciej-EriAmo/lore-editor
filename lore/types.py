@@ -35,6 +35,42 @@ REL_TO_GRAPH: Dict[str, str] = {
     REL_WYSTĘPUJE: "wystepuje_w",
 }
 
+GRAPH_TO_REL: Dict[str, str] = {v: k for k, v in REL_TO_GRAPH.items()}
+
+
+def _klucz_porownania(tekst: str) -> str:
+    """„Wpływa na” / „wplywa_na” / „WPŁYWA  NA” → ten sam klucz porównania."""
+    import unicodedata
+
+    s = str(tekst).strip().lower().replace("ł", "l")
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return "_".join(s.replace("_", " ").split())
+
+
+_ALIASY_RELACJI: Dict[str, str] = {}
+for _etykieta, _klucz in REL_TO_GRAPH.items():
+    _ALIASY_RELACJI[_klucz_porownania(_etykieta)] = _klucz
+    _ALIASY_RELACJI[_klucz_porownania(_klucz)] = _klucz
+
+
+def relacja_klucz(relacja: str) -> str:
+    """Etykieta UI albo klucz grafu → klucz grafu. Jeden słownik dla całej aplikacji.
+
+    ValueError, gdy relacja spoza RELACJE_LORE — pisarz wybiera z listy.
+    """
+    klucz = _ALIASY_RELACJI.get(_klucz_porownania(relacja or ""))
+    if klucz is None:
+        raise ValueError(
+            f"Nieznana relacja „{relacja}”. Dozwolone: {', '.join(RELACJE_LORE)}."
+        )
+    return klucz
+
+
+def relacja_etykieta(klucz: str) -> str:
+    """Klucz grafu → etykieta UI (relacje spoza słownika: podkreślenia → spacje)."""
+    return GRAPH_TO_REL.get(klucz, str(klucz).replace("_", " "))
+
 
 class TypLore(str, Enum):
     POSTAĆ = "Postać"

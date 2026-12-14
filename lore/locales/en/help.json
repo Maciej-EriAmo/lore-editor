@@ -17,7 +17,7 @@
   },
   "panel": {
     "title": "Lore panel",
-    "body": "Right-hand panel — tabs: Chapter · Search · Team.\n\nOpen a chapter before linking lore.\n\nADD\n  + Character · + Idea · + Influence\n\nLINKS\n  Link to chapter · Link another entry · Connect to… · Unlink · Edit · Delete\n\nMEDIA (frame at bottom of Chapter tab + menu bar Media)\n  + Photo · + Audio · + Video · Attach any file\n  Preview · List media · Export to file\n  Select an entry first, then attach; set a role (portrait, voice, clip…)\n  See topic: Media (photos, audio, video)\n\nOTHER\n  Relationship map · Semantic search · Team sync (cynober-server)"
+    "body": "Right-hand panel — tabs: Chapter · Search · Team.\n\nOpen a chapter before linking lore.\n\nADD\n  + Character · + Idea · + Influence\n\nLINKS\n  Link to chapter · Link another entry · Connect to… · Disconnect… · Unlink · Edit · Delete\n\nMEDIA (frame at bottom of Chapter tab + menu bar Media)\n  + Photo · + Audio · + Video · Attach any file\n  Preview · List media · Export to file\n  Select an entry first, then attach; set a role (portrait, voice, clip…)\n  See topic: Media (photos, audio, video)\n\nOTHER\n  Relationship map · Semantic search · Team sync (cynober-server)"
   },
   "media": {
     "title": "Media (photos, audio, video)",

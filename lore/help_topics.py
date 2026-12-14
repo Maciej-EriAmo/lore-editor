@@ -230,7 +230,8 @@ DODAWANIE
 POWIĄZANIA
   Powiąż z rozdziałem   Wpis z listy → ten plik
   Powiąż inny wpis…     Nazwa ręcznie
-  Połącz z…             Relacja między dwoma wpisami
+  Połącz z…             Relacja między dwoma wpisami (wybór z listy)
+  Rozłącz…              Usuwa wybraną relację wpisu
   Odłącz od rozdziału   Usuwa więź z plikiem
   Usuń wpis             Trwałe skasowanie (Delete) — poprzedza snapshot
   Edytuj wpis           Notatka / opis w kontekście rozdziału
