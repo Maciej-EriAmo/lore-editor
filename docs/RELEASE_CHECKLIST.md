@@ -6,7 +6,7 @@ Używaj przed oddaniem zipa / instalacji standalone pisarzowi.
 
 | Miejsce | Oczekiwane |
 |---------|------------|
-| `pyproject.toml` → `version` | np. `0.7.9` |
+| `pyproject.toml` → `version` | np. `0.8.0` |
 | `lore/__init__.py` → `__version__` | to samo |
 | `lore-editor --version` | to samo |
 | README / README_EN nagłówek | to samo |
@@ -25,7 +25,9 @@ Select-String -Path pyproject.toml -Pattern 'version\s*='
 python -c "import importlib.metadata as m; print(m.version('cynober-db'))"
 ```
 
-Wymagane: **cynober-db ≥ 8.2.5** (nie 8.2.4 z PyPI).
+Wymagane: **cynober-db ≥ 9.0.0** (Cynober-Secure-1.3). Gdy 9.0.0 nie ma na PyPI: `pip install -U path\to\DBase` przed buildem — `build_nuitka.ps1` pinuje `>=9.0.0` i bez tego pip się wyłoży.
+
+Serwer zespołu też musi być 9.x — 8.x (protokół 1.2) nie połączy się z tym klientem.
 
 ## 3. Testy
 
@@ -40,8 +42,8 @@ Oba muszą zakończyć się sukcesem.
 
 ```powershell
 .\scripts\build_nuitka.ps1
-# po buildzie (dla 0.7.9):
-.\scripts\dev\verify_standalone_079.ps1
+# po buildzie (wersja z pyproject.toml):
+.\scripts\dev\verify_standalone.ps1
 ```
 
 Sprawdź:
@@ -51,6 +53,7 @@ Sprawdź:
 - [ ] Stare ZIP/EXE trafiają do `dist/archive/` (skrypt robi to automatycznie)
 - [ ] `lore\data\sjp\` i `lore\locales\` są w `.dist` (dane + EN UI)
 - [ ] `ProductVersion` PE = `<ver>.0` (verify script)
+- [ ] `karmazyn_identity` w paczce (verify script) — bez niego `--rpc` 1.3 nie wstanie
 
 ## 5. Instalacja u pisarza (opcjonalnie na tej maszynie)
 
@@ -70,6 +73,7 @@ Sprawdź:
 4. F7 (pisownia) — SJP ładuje się (brak komunikatu „brak słownika” gdy pliki SJP są w paczce).
 5. Media → dodaj małe JPG do postaci → lista / podgląd.
 6. Język → English → etykiety EN (część po restarcie OK).
+7. Sieć (gdy jest serwer 9.x): `run_lore_editor.exe --rpc --host ADRES` → okno „Nieznany serwer Cynober” z odciskiem = linia startowa serwera → „Tak” → edytor; drugie uruchomienie bez pytania.
 
 ## 7. Po release
 

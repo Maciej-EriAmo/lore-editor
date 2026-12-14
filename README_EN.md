@@ -10,15 +10,19 @@ Play / shot projection: sibling [lore-game](../lore-game/README.md) (same `.kafd
 
 The lore graph lives in a **dedicated Cynober DB** (**Karmazyn** atom format, `.kafd` file). This is not plain SQL or a generic web API — see [Networking](#networking).
 
-**Version:** **0.7.9** — `lore-editor --version` or **Help → About** (**F1**).  
-**Engine:** cynober-db **≥ 8.2.5** (avoid PyPI 8.2.4 — broken wheel). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Version:** **0.8.0** — `lore-editor --version` or **Help → About** (**F1**).  
+**Engine:** cynober-db **≥ 9.0.0** (wire protocol Cynober-Secure-1.3 — server must be 9.x too). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Install
 
 ```bash
-pip install -U "cynober-db>=8.2.5"   # do NOT stay on 8.2.4 (broken wheel)
+pip install -U "cynober-db>=9.0.0"
 pip install -e .
 ```
+
+> cynober-db **9.0.0** may not be on PyPI yet — install from a local DBase checkout:
+> `pip install -U path/to/DBase` (or the wheel `DBase/dist/cynober_db-9.0.0-py3-none-any.whl`).
+> 9.0.0 changes the wire protocol (Cynober-Secure-1.3): server and all clients must be 9.x.
 
 Dependencies include:
 
@@ -189,7 +193,7 @@ Enable explicitly: `lore-editor --rpc --host ADDR [--port 8080]`.
 | Session | **HSL** (+ KPC on server) |
 | Framing | Binary frames — **not** HTTP |
 | Payload | KarminQL JSON; media via **KAFS** |
-| Wire | `Cynober-Secure-1.2` (**cynober-db ≥ 8.2.5**) |
+| Wire | `Cynober-Secure-1.3` (**cynober-db ≥ 9.0.0**) |
 | Server | `python -m cynober_server` (or `cynober-server` if on PATH) |
 
 **When L0 becomes the target (QKD):** the **session seed** comes from a quantum link (\(k_{\mathrm{QKD}}\), HSL paper §6.4), not only from HSS-over-TCP. **Lore Editor and KarminQL stay the same** (`--rpc`, queries, media). You change how the tunnel is born, not the writing UI. See cynober-db `docs/SESSION_L0_KPC.md`.
@@ -213,11 +217,13 @@ lore-editor --rpc --host 192.168.1.10 --rpc-user writer --rpc-token secret
 | **127.0.0.1 / localhost** without token | Allowed (dev / local server without auth) |
 | **Remote** host without user+token | **Error** — fail-fast |
 | Remote server without auth | Set `LORE_RPC_ALLOW_ANON=1` (explicit) |
+| “Unknown server” / fingerprint window | First connection (1.3): compare the fingerprint with the admin and click Yes, or pass `--server-pk` / `LORE_RPC_SERVER_PK` |
+| “Server key changed” | Possible attack or server reinstall. If intended: `zapomnij host:port` in the Cynober client |
 | Force auth on loopback | `LORE_RPC_REQUIRE_AUTH=1` |
 
 Trusted LAN/VPN only — do not expose cynober-server on the public internet without a tunnel. Prefer env/profile over `--rpc-token` (visible in process list).
 
-**cynober-db:** require **≥ 8.2.5** (KAFS, HSL1 encrypt, `cynober_paths` in wheel, `session_info`, health l0/kpc). Local: `pip install -e path/to/DBase`.
+**cynober-db:** require **≥ 9.0.0** (KAFS, HSL1 encrypt, `cynober_paths` in wheel, `session_info`, health l0/kpc). Local: `pip install -e path/to/DBase`.
 
 If `cynober-server` is not on PATH (Windows): `python -m cynober_server`.
 
@@ -239,7 +245,7 @@ If `cynober-server` is not on PATH (Windows): `python -m cynober_server`.
 | **Attach** | atom on bubble → `.kafd` | `put_media` (KAFS) |
 | **List** | bindings on bubble | `MEDIA LIST "Entity"` |
 | **Preview** | canvas / system player | `get_media` → same UI |
-| **Requires** | cynober-db | **≥ 8.2.5**, **kafs-stream** session |
+| **Requires** | cynober-db | **≥ 9.0.0**, **kafs-stream** session |
 
 Formats: PNG/JPEG/GIF/WebP · WAV/MP3/OGG · MP4/WebM/MKV.  
 F1 → topic **Media (photos, audio, video)**.  
@@ -257,7 +263,7 @@ Without KAFS, network upload will not work — you get a warning on connect.
 | Lore is SQL | **No.** Karmazyn atoms in `.kafd`. |
 | Any TCP JSON is fine | **No.** HSS → HSL → frames first; then KarminQL-RPC. |
 | Sync = rsync the `.kafd` | **Not** the app protocol (file backup is fine). |
-| Custom backend without cynober-server | **No.** Client speaks only **Cynober-Secure-1.2**. |
+| Custom backend without cynober-server | **No.** Client speaks only **Cynober-Secure-1.3**. |
 
 Help: **Help → Network: Karmazyn and Cynober DB** (F1).
 
@@ -388,7 +394,7 @@ python -m unittest discover -s tests -v
 
 | File | Topic |
 |------|--------|
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Release notes (**0.7.9**, …) |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Release notes (**0.8.0**, …) |
 | [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | Pre-zip / standalone checklist |
 | [docs/LANGUAGE_PLUGINS.md](docs/LANGUAGE_PLUGINS.md) | Locale packs (EN) |
 | [docs/PLUGINY_JEZYKOWE.md](docs/PLUGINY_JEZYKOWE.md) | Locale packs (PL) |

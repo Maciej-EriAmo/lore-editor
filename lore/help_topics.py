@@ -281,7 +281,7 @@ FORMATY
   Wideo:  MP4 WebM MKV MOV
 
 SIEĆ (--rpc)
-  Wymaga cynober-server z kafs-stream (cynober-db ≥ 8.2.5).
+  Wymaga cynober-server z kafs-stream (cynober-db ≥ 9.0.0).
   Upload: put_media · lista: MEDIA LIST · odczyt: get_media.
 
 Bez zaznaczenia wpisu edytor poprosi o wybór z listy panelu.
@@ -434,7 +434,7 @@ PRACA W SIECI (jawnie: --rpc)
                →  opc. PSK / seed QKD (symulacja)
                →  HSL + KPC (sesja, Φ², epoch)
                →  ramki binarne + JSON { "query": KarminQL }
-               →  cynober-server (Cynober-Secure-1.2)
+               →  cynober-server (Cynober-Secure-1.3)
                →  media: KAFS (put_media / get_media)
 
   Po sieci idzie GRAF LORE (+ opc. media). Tekst rozdziałów zostaje lokalnie.
@@ -454,10 +454,23 @@ AUTH (od 0.7.5)
   Wymuś auth na loopback: LORE_RPC_REQUIRE_AUTH=1.
   Tylko zaufana sieć LAN / VPN — nie publiczny internet „na pałę”.
 
+ZAUFANIE SERWERA (od 0.8.0, Cynober-Secure-1.3)
+  Serwer podpisuje połączenie swoim kluczem. Przy pierwszym połączeniu
+  edytor pokaże okno z odciskiem klucza (k1:xxxx-…) — porównaj go z
+  odciskiem od administratora (linia startowa serwera / TOŻSAMOŚĆ WĘZŁA).
+  „Tak” zapamiętuje klucz; potem okno już się nie pokazuje.
+  Zmieniony klucz serwera = połączenie odrzucone (możliwy atak albo
+  reinstalacja). Zamierzona zmiana: zapomnij ADRES w kliencie Cynober.
+  Bez pytania: --server-pk KLUCZ, LORE_RPC_SERVER_PK albo server_pk
+  w profilu (pk 64 hex lub node_id 32 hex).
+  Zespół (wyślij / pobierz / synchronizuj) pyta tak samo i zapisuje klucz
+  serwera w peers.json projektu.
+
 SERWER
   python -m cynober_server   (port 8080; zalecane na Windows bez PATH)
   albo: cynober-server       (gdy Scripts w PATH)
-  Klient: cynober-db >= 8.2.5
+  Klient: cynober-db >= 9.0.0 — serwer też 9.x (8.x mówi protokołem 1.2
+  i nie połączy się z tym klientem)
 
 PROFIL (opcjonalnie)
   ~/.karmazyn_client.json — host, port, user/token, ustawienia HSS
@@ -479,21 +492,21 @@ TO NIE JEST (typowe pomyłki)
 
   „Zwykły” TCP z własnym JSON-em
     Najpierw Karmazyn HSS + HSL + ramki binarne; dopiero wewnątrz JSON
-    z polem "query" (KarminQL-RPC, Cynober-Secure-1.2).
+    z polem "query" (KarminQL-RPC, Cynober-Secure-1.3).
 
   FTP / SFTP / rsync jako sync aplikacji
     Nie zastępuje cynober-server ani cynober_replicate. Wrzucenie .kafd
     na dysk to backup pliku, nie protokół współpracy między edytorami.
 
   Własny backend bez cynober-server
-    --rpc łączy się wyłącznie z serwerem Cynober-Secure-1.2.
+    --rpc łączy się wyłącznie z serwerem Cynober-Secure-1.3.
 
   DOZWOLONE OBOK TEGO
     Ręczna kopia całego folderu projektu na backup/chmurę — archiwum
     plików; nie zastępuje komunikacji Karmazyn w trybie --rpc lub Zespół.
 
 BAZA DANYCH
-  Dedykowany silnik: Cynober DB (cynober-db >= 8.2.5).
+  Dedykowany silnik: Cynober DB (cynober-db >= 9.0.0).
   Format na dysku: .kafd = Lore Pack w vfs Karmazyn.
   Zapytania: KarminQL (ukryte pod API LoreStore dla pisarza).
 
@@ -515,7 +528,7 @@ _topic(
     "O programie",
     f"""
 Lore Editor v{__version__}
-Silnik lore: Cynober DB (cynober-db >= 8.2.5) — magazyn atomów Karmazyn (.kafd)
+Silnik lore: Cynober DB (cynober-db >= 9.0.0) — magazyn atomów Karmazyn (.kafd)
 Repozytorium: github.com/Maciej-EriAmo/lore-editor
 
 Funkcje: kontekst czasowy lore, zapytania semantyczne, termodynamika wpisów,
@@ -533,7 +546,7 @@ Instalacja (pisarz — bez Pythona):
   Powieść: %USERPROFILE%\\dokumenty\\lore (nie folder instalacji)
 
 Instalacja (dev — z Pythonem):
-  pip install -U "cynober-db>=8.2.5"
+  pip install -U "cynober-db>=9.0.0"
   # Windows bez PATH: python -m cynober_server
   pip install -e .
   lore-editor

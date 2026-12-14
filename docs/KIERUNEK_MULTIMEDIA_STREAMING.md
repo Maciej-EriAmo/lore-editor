@@ -32,7 +32,8 @@ Docelowo:
 | **HSL prismy** | `karmazyn_hsl` | Capability tokens — dziś `karminql:query`, miejsce na rozszerzenia |
 | **Gossip** | `cynober_gossip.py` | Sync phi-space; BubbleVFS (`.soul`) — **przyszłość** |
 
-**Stan 2026-09 (0.7.9):** cynober-db **≥ 8.2.5** — KAFS MEDIA PUT/GET + A_STREAM; HSL1; nie używać PyPI 8.2.4 (brak `cynober_paths`).  
+**Stan 2026-12 (0.8.0):** cynober-db **≥ 9.0.0** — KAFS MEDIA PUT/GET + A_STREAM; HSL1; podpisany handshake Cynober-Secure-1.3 (tożsamość węzła Ed25519, pinning serwera).  
+*Wcześniej (0.7.9): cynober-db ≥ 8.2.5, Cynober-Secure-1.2.*  
 Lore Editor UI: menu **Media** (zdjęcie / dźwięk / film) · panel ramka Media · skróty Ctrl+Shift+I/U/M · F1 temat Media.  
 API: `LoreStore.dodaj_media` / `lista_mediow` / `podglad_media` / `eksport_media`.  
 RPC: `put_media` gdy `kafs-stream`.  
@@ -94,7 +95,8 @@ Negocjacja w **caps handshake**:
 
 ```json
 {
-  "version": "Cynober-Secure-1.2",
+  "version": "Cynober-Secure-1.3",
+  "auth": ["ed25519"],
   "hsl": "HSL-1.1",
   "prisms": ["karminql", "kafs-stream"],
   "crypto": ["hss", "ecdh", "simple"]

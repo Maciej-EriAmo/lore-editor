@@ -1,11 +1,18 @@
-# Weryfikacja artefaktów standalone po build_nuitka (Sprint A / release)
+# Weryfikacja artefaktów standalone po build_nuitka (release)
+# Wersja z pyproject.toml — skrypt nie wymaga edycji przy kolejnych wydaniach.
 $ErrorActionPreference = "Stop"
 # scripts/dev/<this> → repo root (dwa poziomy w górę od scripts/, trzy od pliku)
 $Repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path))
 $Dist = Join-Path $Repo "dist"
 $Folder = Join-Path $Dist "run_lore_editor.dist"
 $Exe = Join-Path $Folder "run_lore_editor.exe"
-$Zip = Join-Path $Dist "LoreEditor-0.7.9-win64.zip"
+
+$verLine = Select-String -Path (Join-Path $Repo "pyproject.toml") -Pattern '^version\s*=\s*"([^"]+)"' |
+    Select-Object -First 1
+if (-not $verLine) { throw "Nie odczytano version z pyproject.toml" }
+$Ver = $verLine.Matches[0].Groups[1].Value
+$Zip = Join-Path $Dist "LoreEditor-$Ver-win64.zip"
+Write-Host "Wersja (pyproject): $Ver"
 
 $fail = @()
 function Ok($m) { Write-Host "[OK] $m" -ForegroundColor Green }
@@ -26,19 +33,24 @@ if (Test-Path $sjp) { Ok "SJP pl_PL.dic" } else { Bad "brak SJP w paczce: $sjp" 
 $enUi = Join-Path $Folder "lore\locales\en\ui.json"
 if (Test-Path $enUi) { Ok "locales/en/ui.json" } else { Bad "brak EN locale: $enUi" }
 
+# cynober-db 9.0: tożsamość węzła (Cynober-Secure-1.3) musi być w paczce
+$ident = Get-ChildItem $Folder -Recurse -Filter "karmazyn_identity*" -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+if ($ident) { Ok "karmazyn_identity ($($ident.Name))" } else { Bad "brak karmazyn_identity w paczce (RPC 1.3)" }
+
 $stale = Get-ChildItem $Dist -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -match '^LoreEditor-0\.7\.[0-8]-win64\.(zip|exe)$' }
+    Where-Object { $_.Name -match '^LoreEditor-(.+)-win64\.(zip|exe)$' -and $Matches[1] -ne $Ver }
 if ($stale) {
     Bad ("stare artefakty w dist/ (przenieś do archive/): " + ($stale.Name -join ", "))
 } else {
-    Ok "brak mylących ZIP/EXE < 0.7.9 w dist/"
+    Ok "brak mylących ZIP/EXE innych wersji w dist/"
 }
 
 # Product version z PE (gdy dostępne)
 try {
     $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Exe)
-    if ($vi.ProductVersion -match '0\.7\.9') { Ok "ProductVersion=$($vi.ProductVersion)" }
-    else { Bad "ProductVersion=$($vi.ProductVersion) (oczekiwano 0.7.9*)" }
+    if ($vi.ProductVersion -like "$Ver*") { Ok "ProductVersion=$($vi.ProductVersion)" }
+    else { Bad "ProductVersion=$($vi.ProductVersion) (oczekiwano $Ver*)" }
 } catch {
     Write-Host "[WARN] nie odczytano FileVersionInfo: $_" -ForegroundColor Yellow
 }

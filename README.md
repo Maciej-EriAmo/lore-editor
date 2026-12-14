@@ -10,15 +10,19 @@ Projekcja gry i ujęcia: sibling [lore-game](../lore-game/README.md) (ten sam `.
 
 Graf lore opiera się na **dedykowanej bazie Cynober DB** (format atomów **Karmazyn**, plik `.kafd`). To nie jest zwykła sieć ani SQL — szczegóły w sekcji [Komunikacja i sieć](#komunikacja-i-sieć).
 
-**Wersja:** **0.7.9** — `lore-editor --version` lub **Pomoc → O programie** (**F1**).  
-**Silnik:** cynober-db **≥ 8.2.5** (nie 8.2.4 z PyPI — zepsuty wheel). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Wersja:** **0.8.0** — `lore-editor --version` lub **Pomoc → O programie** (**F1**).  
+**Silnik:** cynober-db **≥ 9.0.0** (protokół sieciowy Cynober-Secure-1.3 — serwer też 9.x). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Instalacja
 
 ```bash
-pip install -U "cynober-db>=8.2.5"
+pip install -U "cynober-db>=9.0.0"
 pip install -e .
 ```
+
+> cynober-db **9.0.0** może jeszcze nie być na PyPI — wtedy z lokalnego repo DBase:
+> `pip install -U path/to/DBase` (albo wheel `DBase/dist/cynober_db-9.0.0-py3-none-any.whl`).
+> 9.0.0 zmienia protokół sieciowy (Cynober-Secure-1.3): serwer i klienci muszą być 9.x.
 
 Zależności obejmują m.in.:
 
@@ -200,7 +204,7 @@ Włączasz jawnie: `lore-editor --rpc --host ADRES [--port 8080]`.
 | Sesja | **HSL** (+ KPC na serwerze) — Φ², capability, epoch |
 | Ramki | binarne length-prefix — **nie** HTTP |
 | Payload | JSON `"query"` = **KarminQL**; media = **KAFS** |
-| Wire | `Cynober-Secure-1.2` (pakiet **cynober-db ≥ 8.2.5**) |
+| Wire | `Cynober-Secure-1.3` (pakiet **cynober-db ≥ 9.0.0**) |
 | Serwer | `python -m cynober_server` (lub `cynober-server` w PATH) |
 
 #### Co się stanie, gdy L0 przejdzie na docelowe (QKD)
@@ -250,7 +254,7 @@ lore-editor --rpc --host 192.168.1.10 --port 8080 \
 | **Dołącz** | atom w bąblu → `.kafd` | `put_media` (KAFS) |
 | **Lista** | bindingi w bąblu | `MEDIA LIST "Encja"` |
 | **Podgląd** | płótno / player systemowy | `get_media` → to samo UI |
-| **Wymagania** | cynober-db | **≥ 8.2.5**, sesja z **kafs-stream** |
+| **Wymagania** | cynober-db | **≥ 9.0.0**, sesja z **kafs-stream** |
 
 Formaty: PNG/JPEG/GIF/WebP · WAV/MP3/OGG · MP4/WebM/MKV.  
 F1 → temat **Media (zdjęcia, dźwięk, film)**.  
@@ -263,13 +267,15 @@ Bez KAFS (stary klient/serwer) upload po sieci **nie** zadziała — ostrzeżeni
 | Host **127.0.0.1 / localhost** bez tokena | Dozwolone (dev / lokalny serwer bez auth) |
 | Host **nie-lokalny** bez user+token | **Błąd** — fail-fast (nie łączy „anonimowo”) |
 | Serwer bez auth, ale host zdalny | Ustaw `LORE_RPC_ALLOW_ANON=1` (świadomie) |
+| „Nieznany serwer” / okno z odciskiem | Pierwsze połączenie (1.3): porównaj odcisk z administratorem i kliknij „Tak”, albo podaj `--server-pk` / `LORE_RPC_SERVER_PK` |
+| „Klucz serwera się zmienił” | Możliwy atak albo reinstalacja serwera. Zamierzone: `zapomnij host:port` w kliencie Cynober |
 | Wymuś auth także na loopback | `LORE_RPC_REQUIRE_AUTH=1` |
 
 Profil połączenia (host, port, HSS, opcjonalnie `user`/`token`) — `~/.karmazyn_client.json` lub `cynober_client.connect(profile="nazwa")`.
 
 **Uwaga bezpieczeństwa:** transport to protokół Karmazyn (HSS), nie „goły HTTP”, ale to nadal **zaufana sieć LAN** — nie wystawiaj cynober-server na publiczny internet bez tunelu/VPN. Token w `--rpc-token` widać w liście procesów; preferuj env / profil.
 
-**Wymagania cynober-db:** **≥ 8.2.5** (KAFS, HSL1 encrypt, `cynober_paths` w wheel, `session_info`, ZDROWIE l0/kpc). Lokalnie: `pip install -e path/to/DBase`.
+**Wymagania cynober-db:** **≥ 9.0.0** (KAFS, HSL1 encrypt, `cynober_paths` w wheel, `session_info`, ZDROWIE l0/kpc). Lokalnie: `pip install -e path/to/DBase`.
 
 ### Sync zespołu (zakładka Zespół)
 
@@ -287,7 +293,7 @@ Lore Editor **nie** implementuje ani **nie** oczekuje:
 | Lore siedzi w SQL | **Nie.** Graf to **Cynober DB** — atomy **Karmazyn** w pliku `.kafd`, nie tabele PostgreSQL/SQLite/MySQL. |
 | Wystarczy TCP z własnym JSON-em | **Nie.** Najpierw **Karmazyn HSS** (handshake), **HSL** (sesja), **ramki binarne**; wewnątrz dopiero JSON z `"query"` (KarminQL-RPC). |
 | Sync = FTP/SFTP/rsync pliku `.kafd` | **Nie** jako protokół aplikacji. Zespół i `--rpc` wymagają **cynober-server** i **Cynober replicate** — nie zwykłego wrzucenia pliku. |
-| Podłączę własny backend | **Nie** bez **cynober-server**. Klient `--rpc` mówi wyłącznie protokołem **Cynober-Secure-1.2**. |
+| Podłączę własny backend | **Nie** bez **cynober-server**. Klient `--rpc` mówi wyłącznie protokołem **Cynober-Secure-1.3**. |
 
 **Dozwolone obok tego:** ręczna kopia folderu projektu (`.kafd` + rozdziały + `.lore-history/`) na backup lub chmurę — to archiwum plików, **nie** zastępuje komunikacji Karmazyn między edytorami.
 
@@ -522,7 +528,7 @@ python -m unittest discover -s tests -v
 | PL | EN | Temat |
 |----|-----|--------|
 | [README.md](README.md) | [README_EN.md](README_EN.md) | Główna dokumentacja |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | — | Historia wersji (**0.7.9**, …) |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | — | Historia wersji (**0.8.0**, …) |
 | [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | — | Checklista przed zipem / standalone |
 | [docs/PLUGINY_JEZYKOWE.md](docs/PLUGINY_JEZYKOWE.md) | [docs/LANGUAGE_PLUGINS.md](docs/LANGUAGE_PLUGINS.md) | Locale packs, klucze `ui.json` |
 | [docs/SLOWNIK_I_PISOWNIA.md](docs/SLOWNIK_I_PISOWNIA.md) | [docs/SPELLING_AND_DICTIONARY.md](docs/SPELLING_AND_DICTIONARY.md) | Słownik nazw, F7, SJP / EN |
