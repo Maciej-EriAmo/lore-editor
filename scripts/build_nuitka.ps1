@@ -99,9 +99,10 @@ try {
 }
 
 $DistFolder = Join-Path $Dist "run_lore_editor.dist"
-$exe = Get-ChildItem -Path $Dist -Filter "run_lore_editor.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $exe -and (Test-Path $DistFolder)) {
-    $exe = Get-ChildItem -Path $DistFolder -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+# Najpierw świeży build (.dist / onefile w dist\), nigdy dist\archive\ ze starą wersją
+$exe = Get-ChildItem -Path $DistFolder -Filter "run_lore_editor.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $exe) {
+    $exe = Get-ChildItem -Path $Dist -Filter "run_lore_editor.exe" -File -ErrorAction SilentlyContinue | Select-Object -First 1
 }
 
 if ($exe) {

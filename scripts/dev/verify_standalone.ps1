@@ -33,10 +33,14 @@ if (Test-Path $sjp) { Ok "SJP pl_PL.dic" } else { Bad "brak SJP w paczce: $sjp" 
 $enUi = Join-Path $Folder "lore\locales\en\ui.json"
 if (Test-Path $enUi) { Ok "locales/en/ui.json" } else { Bad "brak EN locale: $enUi" }
 
-# cynober-db 9.0: tożsamość węzła (Cynober-Secure-1.3) musi być w paczce
-$ident = Get-ChildItem $Folder -Recurse -Filter "karmazyn_identity*" -ErrorAction SilentlyContinue |
-    Select-Object -First 1
-if ($ident) { Ok "karmazyn_identity ($($ident.Name))" } else { Bad "brak karmazyn_identity w paczce (RPC 1.3)" }
+# cynober-db 9.0: tożsamość węzła (Cynober-Secure-1.3) musi być w paczce.
+# Nuitka kompiluje moduły do exe (nie ma osobnych plików) — szukamy nazw w binarce.
+if (Test-Path $Exe) {
+    $bin = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($Exe))
+    foreach ($mod in "karmazyn_identity", "cynober_rpc", "lore.trust_dialog") {
+        if ($bin.Contains($mod)) { Ok "moduł $mod w exe" } else { Bad "brak modułu $mod w exe (RPC 1.3)" }
+    }
+}
 
 $stale = Get-ChildItem $Dist -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -match '^LoreEditor-(.+)-win64\.(zip|exe)$' -and $Matches[1] -ne $Ver }
