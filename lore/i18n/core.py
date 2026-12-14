@@ -110,6 +110,7 @@ _PL_UI: Dict[str, str] = {
     "panel.connect_relation": "Relacja:",
     "panel.disconnect_title": "Rozłącz — „{name}”",
     "panel.no_relations": "„{name}” nie ma żadnych relacji.",
+    "panel.chapter_ref": "rozdział „{file}”",
     "panel.unlink": "Odłącz od rozdziału",
     "panel.edit_entry": "Edytuj wpis",
     "panel.media_box": "Media (zdjęcie / dźwięk / film)",

@@ -61,8 +61,26 @@ class TestPolaczRozlacz(unittest.TestCase):
         self.lore.polacz("Anna", "Boris", "koliguje_z")
         self.assertEqual(
             self.lore.relacje("Anna"),
-            [{"z": "Anna", "do": "Boris", "relacja": "koliguje_z", "etykieta": "koliguje z"}],
+            [{
+                "z": "Anna", "do": "Boris", "relacja": "koliguje_z", "etykieta": "koliguje z",
+                "z_plik": "", "do_plik": "",
+            }],
         )
+
+    def test_relacja_z_rozdzialem_niesie_nazwe_pliku(self):
+        path = self._rozdzial("rozdzial_07.txt")
+        doc = self.lore.otworz_dokument(path)
+        self.lore.powiaz_z_dokumentem("Anna", path)
+        [rel] = self.lore.relacje("Anna")
+        self.assertEqual((rel["do"], rel["do_plik"], rel["z_plik"]), (doc, "rozdzial_07.txt", ""))
+
+    def test_cele_polaczenia_bez_rozdzialow(self):
+        path = self._rozdzial("r1.txt")
+        doc = self.lore.otworz_dokument(path)
+        cele = self.lore.wpisy_do_polaczenia("Anna")
+        self.assertIn("Boris", cele)
+        self.assertNotIn("Anna", cele)
+        self.assertNotIn(doc, cele)
 
     def test_polacz_z_samym_soba(self):
         with self.assertRaises(LoreBackendError):

@@ -393,16 +393,28 @@ class LoreStore:
         return removed
 
     def relacje(self, encja: str) -> List[Dict[str, str]]:
-        """Relacje wpisu w obu kierunkach: [{"z", "do", "relacja", "etykieta"}]."""
+        """Relacje wpisu w obu kierunkach.
+
+        [{"z", "do", "relacja", "etykieta", "z_plik", "do_plik"}] — *_plik to nazwa
+        pliku rozdziału, gdy ta strona relacji jest dokumentem (inaczej "").
+        """
         name = self._sanitize_entity(encja)
         out: List[Dict[str, str]] = []
         seen: set[tuple] = set()
+        pliki = self._pliki_rozdzialow()
 
         def add(a: str, b: str, key: str) -> None:
             if (a, b, key) in seen:
                 return
             seen.add((a, b, key))
-            out.append({"z": a, "do": b, "relacja": key, "etykieta": relacja_etykieta(key)})
+            out.append({
+                "z": a,
+                "do": b,
+                "relacja": key,
+                "etykieta": relacja_etykieta(key),
+                "z_plik": pliki.get(a, ""),
+                "do_plik": pliki.get(b, ""),
+            })
 
         for rel in self._relacje_wychodzace(name):
             add(name, rel["target"], rel["relation"])
@@ -411,6 +423,16 @@ class LoreStore:
                 if rel["target"] == name:
                     add(other, name, rel["relation"])
         return out
+
+    def wpisy_do_polaczenia(self, encja: str) -> List[str]:
+        """Cele dla „Połącz z…” — wpisy lore bez rozdziałów (te: „Powiąż z rozdziałem”)."""
+        name = self._sanitize_entity(encja)
+        rozdzialy = set(self.lista_po_typie(TypLore.DOKUMENT))
+        return [n for n in self.wszystkie_wpisy() if n != name and n not in rozdzialy]
+
+    def _pliki_rozdzialow(self) -> Dict[str, str]:
+        """Bąbel dokumentu → nazwa pliku rozdziału (do wyświetlania zamiast Dok_…)."""
+        return {doc_id: Path(plik).name for _, doc_id, plik in self._kolejnosc_dokumentow()}
 
     def usun_encje(self, encja: str) -> None:
         """Trwale usuwa wpis lore (postać, pomysł, wpływ…)."""

@@ -41,6 +41,35 @@ def apply_theme(root: tk.Misc) -> ttk.Style:
     style.map("TButton", background=[("active", BORDER)])
     style.configure("Accent.TButton", padding=(10, 5))
     style.configure("TEntry", fieldbackground=BG_INPUT, foreground=FG, insertcolor=FG, font=FONT_UI)
+    # Combobox: clam domyślnie daje jasne pole (zwłaszcza readonly) — jasny tekst
+    # motywu był na nim nieczytelny. Ciemne pole we wszystkich stanach.
+    style.configure(
+        "TCombobox",
+        fieldbackground=BG_INPUT,
+        background=BG_INPUT,
+        foreground=FG,
+        arrowcolor=FG,
+        insertcolor=FG,
+        bordercolor=BORDER,
+        lightcolor=BG_INPUT,
+        darkcolor=BG_INPUT,
+        selectbackground=ACCENT,
+        selectforeground="#111",
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", BG_INPUT), ("disabled", BG_PANEL)],
+        foreground=[("readonly", FG), ("disabled", FG_DIM)],
+        background=[("active", BORDER), ("readonly", BG_INPUT)],
+        selectbackground=[("readonly", BG_INPUT)],
+        selectforeground=[("readonly", FG)],
+    )
+    # Rozwijana lista Comboboxa to zwykły tk.Listbox — kolory przez option db.
+    root.option_add("*TCombobox*Listbox.background", BG_INPUT)
+    root.option_add("*TCombobox*Listbox.foreground", FG)
+    root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+    root.option_add("*TCombobox*Listbox.selectForeground", "#111")
+    root.option_add("*TCombobox*Listbox.font", FONT_UI)
     style.configure("TNotebook", background=BG_PANEL, borderwidth=0)
     style.configure("TNotebook.Tab", background=BG_INPUT, foreground=FG_DIM, padding=(12, 6), font=FONT_UI)
     style.map("TNotebook.Tab", background=[("selected", BG_PANEL)], foreground=[("selected", FG)])

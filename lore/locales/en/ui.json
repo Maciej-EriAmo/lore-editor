@@ -95,6 +95,7 @@
   "panel.connect_relation": "Relation:",
   "panel.disconnect_title": "Disconnect — “{name}”",
   "panel.no_relations": "“{name}” has no relations.",
+  "panel.chapter_ref": "chapter “{file}”",
   "panel.unlink": "Unlink from chapter",
   "panel.edit_entry": "Edit entry",
   "panel.media_box": "Media (photo / audio / video)",

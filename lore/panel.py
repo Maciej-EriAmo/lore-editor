@@ -928,7 +928,7 @@ class LorePanel(ttk.Frame):
             messagebox.showinfo("Lore", t("panel.select_first"), parent=self)
             return
         try:
-            kandydaci = [n for n in self._lore.wszystkie_wpisy() if n != a]
+            kandydaci = self._lore.wpisy_do_polaczenia(a)
         except Exception as e:
             messagebox.showerror("Lore", str(e), parent=self)
             return
@@ -962,7 +962,14 @@ class LorePanel(ttk.Frame):
         if not relacje:
             messagebox.showinfo("Lore", t("panel.no_relations", name=a), parent=self)
             return
-        opisy = [f"{r['z']}  —{r['etykieta']}→  {r['do']}" for r in relacje]
+        def nazwa(wpis: str, plik: str) -> str:
+            return t("panel.chapter_ref", file=plik) if plik else wpis
+
+        opisy = [
+            f"{nazwa(r['z'], r.get('z_plik', ''))}  —{r['etykieta']}→  "
+            f"{nazwa(r['do'], r.get('do_plik', ''))}"
+            for r in relacje
+        ]
         idx = _wybierz_z_listy(self, t("panel.disconnect_title", name=a), opisy)
         if idx is None:
             return
