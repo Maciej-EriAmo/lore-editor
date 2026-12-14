@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any, List, Optional, Protocol
+from typing import Any, Callable, List, Optional, Protocol
 
 from cynober_worlds import validate_world_name
 
@@ -380,6 +380,140 @@ def _resolve_rpc_credentials(
     return (u or None, t or None)
 
 
+PROTOKOL_RPC = "Cynober-Secure-1.3"
+
+# (adres "host:port", odcisk "k1:…", node_id) → czy ufać serwerowi (TOFU, cynober-db ≥ 9.0)
+TrustPrompt = Callable[[str, str, str], bool]
+
+
+def _resolve_server_pk(server_pk: Optional[str]) -> Optional[str]:
+    """Pin klucza serwera: argument → LORE_RPC_SERVER_PK. Profil / CYNOBER_SERVER_PK czyta cynober-db."""
+    pk = (server_pk or "").strip() or os.environ.get("LORE_RPC_SERVER_PK", "").strip()
+    if not pk:
+        return None
+    if not re.fullmatch(r"[0-9a-fA-F]{64}|[0-9a-fA-F]{32}", pk):
+        raise LoreBackendError(
+            "Klucz serwera musi być pk Ed25519 (64 znaki hex) albo node_id (32 znaki hex) — "
+            "odczytaj go poleceniem TOŻSAMOŚĆ WĘZŁA na serwerze."
+        )
+    return pk.lower()
+
+
+def terminal_trust_prompt() -> Optional[TrustPrompt]:
+    """Pytanie o odcisk w terminalu — tylko gdy jest terminal (inaczej odmowa TOFU)."""
+    import sys
+
+    if not (sys.stdin and sys.stdin.isatty()):
+        return None
+
+    def ask(adres: str, odcisk: str, node_id: str) -> bool:
+        print(f"Nieznany serwer {adres}\n  odcisk: {odcisk}\n  node_id: {node_id}")
+        return input("Zaufać temu serwerowi? [t/N] ").strip().lower() in ("t", "tak", "y", "yes")
+
+    return ask
+
+
+def otworz_klienta_rpc(
+    host: Optional[str] = None,
+    port: Optional[int] = None,
+    *,
+    profile: Optional[str] = None,
+    server_pk: Optional[str] = None,
+    trust_prompt: Optional[TrustPrompt] = None,
+) -> Any:
+    """CynoberClient po handshake 1.3: podpis serwera sprawdzony, klucz przypięty.
+
+    Kolejność zaufania (cynober-db): jawny pin → ten sam węzeł → profil →
+    znane_wezly.json → TOFU przez trust_prompt (brak promptu = odmowa).
+    """
+    from cynober_client import CynoberClient, CynoberClientError
+    from cynober_client_config import (
+        apply_profile_secrets,
+        apply_server_secrets,
+        get_active_profile,
+        load_config,
+    )
+
+    pin = _resolve_server_pk(server_pk)
+    try:
+        if profile:
+            cfg = load_config()
+            prof = cfg.get("profiles", {}).get(profile)
+            if not isinstance(prof, dict):
+                raise LoreBackendError(f"Nieznany profil RPC „{profile}”.")
+            apply_profile_secrets(prof)
+            host = host if host is not None and port is not None else str(prof.get("host", "127.0.0.1"))
+            port = port if port is not None else int(prof.get("port", 8080))
+            pin = pin or (str(prof.get("server_pk") or prof.get("server_node_id") or "").strip() or None)
+        else:
+            apply_server_secrets()
+            if host is None or port is None:
+                _, prof = get_active_profile(load_config())
+                host = host or str(prof.get("host", "127.0.0.1"))
+                port = port if port is not None else int(prof.get("port", 8080))
+    except LoreBackendError:
+        raise
+    except Exception as e:
+        raise LoreBackendError(f"Nie wczytano konfiguracji klienta Cynober: {e}") from e
+
+    client = CynoberClient(
+        host=str(host), port=int(port), server_pk=pin, trust_prompt=trust_prompt
+    )
+    try:
+        return client.connect()
+    except CynoberClientError as e:
+        raise LoreBackendError(_opis_bledu_polaczenia(str(host), int(port), e)) from e
+    except OSError as e:
+        raise LoreBackendError(f"Sieć: nie można dotrzeć do {host}:{port}: {e}") from e
+
+
+def _opis_bledu_polaczenia(host: str, port: int, e: Exception) -> str:
+    msg = str(e)
+    low = msg.lower()
+    if "się zmienił" in low or "niezgodny z profilem" in low or "inny klucz" in low:
+        rada = (
+            "Klucz serwera nie zgadza się z zapamiętanym. Jeśli serwer przeinstalowano "
+            "celowo, usuń jego wpis (Cynober_db: zapomnij {adres}) albo popraw server_pk."
+        ).format(adres=f"{host}:{port}")
+    elif "nie zaufano" in low or "nieznany serwer" in low:
+        rada = (
+            "Serwer nie jest jeszcze zaufany. Potwierdź jego odcisk w oknie zaufania "
+            "albo podaj klucz: --server-pk / LORE_RPC_SERVER_PK / server_pk w profilu."
+        )
+    else:
+        rada = (
+            f"Sprawdź, czy serwer działa i ma cynober-db ≥ 9.0.0 ({PROTOKOL_RPC}) — "
+            "serwer 8.x (protokół 1.2) nie rozmawia z tym klientem."
+        )
+    return f"Nie połączono z cynober-server ({host}:{port}): {msg}\n{rada}"
+
+
+def zaufaj_serwerowi(
+    host: str,
+    port: int,
+    *,
+    server_pk: Optional[str] = None,
+    trust_prompt: Optional[TrustPrompt] = None,
+) -> dict:
+    """Jeden handshake, żeby przypiąć klucz serwera przed replikacją (Zespół).
+
+    cynober_replicate łączy się bez promptu — nieznany serwer odrzuciłby.
+    Zwraca session_info (odcisk, źródło zaufania) + "server_pk" (pk hex do pinu w peers.json).
+    """
+    client = otworz_klienta_rpc(host, port, server_pk=server_pk, trust_prompt=trust_prompt)
+    try:
+        fn = getattr(client, "session_info", None)
+        info = dict(fn()) if callable(fn) else {}
+        peer = (getattr(client, "remote_caps", None) or {}).get("auth_peer") or {}
+        info["server_pk"] = peer.get("pk")
+        return info
+    finally:
+        try:
+            client.close()
+        except Exception:
+            pass
+
+
 def connect_rpc(
     host: str = "127.0.0.1",
     port: int = 8080,
@@ -389,29 +523,28 @@ def connect_rpc(
     token: Optional[str] = None,
     login: bool = True,
     require_auth: Optional[bool] = None,
+    server_pk: Optional[str] = None,
+    trust_prompt: Optional[TrustPrompt] = None,
 ) -> RpcLoreBackend:
     """
-    Połączenie RPC z cynober-server.
+    Połączenie RPC z cynober-server (Cynober-Secure-1.3, cynober-db ≥ 9.0.0).
 
+    Serwer:
+      • podpisany handshake; klucz serwera z server_pk / profilu / znanych węzłów,
+        a nieznany — tylko po potwierdzeniu odcisku w trust_prompt
     Auth:
       • gdy są user+token → ZALOGUJ
       • host nie-lokalny bez creds → błąd (fail-fast), chyba że
         LORE_RPC_ALLOW_ANON=1 albo require_auth=False
       • loopback bez creds → dozwolone (dev), chyba że LORE_RPC_REQUIRE_AUTH=1
     """
-    from cynober_client import CynoberClientError, connect
-
-    try:
-        client = connect(profile=profile) if profile else connect(host, port)
-    except CynoberClientError as e:
-        raise LoreBackendError(
-            f"Nie połączono z cynober-server ({host}:{port}): {e}. "
-            "Sprawdź czy serwer działa, profil HSS i wersję protokołu (Cynober-Secure-1.2)."
-        ) from e
-    except OSError as e:
-        raise LoreBackendError(
-            f"Sieć: nie można dotrzeć do {host}:{port}: {e}"
-        ) from e
+    client = otworz_klienta_rpc(
+        None if profile else host,
+        None if profile else port,
+        profile=profile,
+        server_pk=server_pk,
+        trust_prompt=trust_prompt,
+    )
 
     backend = RpcLoreBackend(client)
     # Media (portrety) wymagają KAFS — ostrzeżenie wcześnie, nie przy pierwszym pliku

@@ -15,6 +15,7 @@ from lore.graph_view import open_graph_window
 from lore.i18n import t
 from lore.store import LoreStore
 from lore.theme import style_listbox, style_text
+from lore.trust_dialog import tk_trust_prompt
 from lore.types import (
     POLE_NOTATKA,
     POLE_OPIS,
@@ -1053,7 +1054,7 @@ class LorePanel(ttk.Frame):
                 return
             user, token = self._sync_credentials()
             self._lore.zapisz()
-            wynik = self._lore.zespol().wyslij_na_serwer(
+            wynik = self._lore.zespol(trust_prompt=tk_trust_prompt(self)).wyslij_na_serwer(
                 host, port, user=user, token=token
             )
             messagebox.showinfo("Zespół", wynik.komunikat, parent=self)
@@ -1066,7 +1067,7 @@ class LorePanel(ttk.Frame):
             if not self._confirm_remote_team(host):
                 return
             user, token = self._sync_credentials()
-            wynik = self._lore.zespol().pobierz_z_serwera(
+            wynik = self._lore.zespol(trust_prompt=tk_trust_prompt(self)).pobierz_z_serwera(
                 host, port, user=user, token=token
             )
             self.odswiez()
@@ -1081,7 +1082,7 @@ class LorePanel(ttk.Frame):
                 return
             user, token = self._sync_credentials()
             self._lore.zapisz()
-            wynik = self._lore.zespol().synchronizuj(
+            wynik = self._lore.zespol(trust_prompt=tk_trust_prompt(self)).synchronizuj(
                 host, port, user=user, token=token
             )
             self.odswiez()

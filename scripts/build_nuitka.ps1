@@ -26,7 +26,7 @@ Write-Host "=== Lore Editor $Version - Nuitka standalone ===" -ForegroundColor C
 # pip pisze ostrzezenia na stderr - nie przerywaj buildu
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
-python -m pip install --upgrade "nuitka" "ordered-set" "zstandard" "cynober-db>=8.2.5" "python-docx>=1.1.0" "spylls>=0.1.7"
+python -m pip install --upgrade "nuitka" "ordered-set" "zstandard" "cynober-db>=9.0.0" "python-docx>=1.1.0" "spylls>=0.1.7"
 if ($LASTEXITCODE -ne 0) {
     $ErrorActionPreference = $prevEap
     throw "pip install failed: $LASTEXITCODE"
@@ -38,6 +38,8 @@ $modules = @(
     "cynober_replicate", "cynober_client", "cynober_rpc", "cynober_client_config",
     "cynober_query_engine", "cynober_lambda_bridge", "cynober_ops",
     "cynober_media_rpc",
+    # cynober-db 9.0: tożsamość węzła + pinning serwera (Cynober-Secure-1.3)
+    "karmazyn_identity",
     "karmazyn_kernel", "karmazyn_substrate", "karmazyn_store", "karmazyn_kafd",
     "karmazyn_atom", "karmazyn_atomstore", "karmazyn_exec", "karmazyn_proca",
     # multimedia (Dołącz plik / podgląd / KAFS) — bez tego standalone nie ładuje grafik

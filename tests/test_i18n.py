@@ -166,7 +166,7 @@ class TestAuthAndTeam(unittest.TestCase):
         )
         saved = {k: os.environ.pop(k, None) for k in env_keys}
         try:
-            with patch("cynober_client.connect", return_value=MagicMock()):
+            with patch("lore.backend.otworz_klienta_rpc", return_value=MagicMock()):
                 with self.assertRaises(LoreBackendError):
                     connect_rpc("192.168.1.50", 8080, login=True)
         finally:
@@ -187,7 +187,7 @@ class TestAuthAndTeam(unittest.TestCase):
         )
         saved = {k: os.environ.pop(k, None) for k in env_keys}
         try:
-            with patch("cynober_client.connect", return_value=MagicMock()) as conn:
+            with patch("lore.backend.otworz_klienta_rpc", return_value=MagicMock()) as conn:
                 backend = connect_rpc("127.0.0.1", 8080, login=True)
                 conn.assert_called()
                 self.assertIsNotNone(backend)
@@ -214,8 +214,14 @@ class TestAuthAndTeam(unittest.TestCase):
                 z = ZespolLore(paths)
                 with self.assertRaises(ValueError):
                     z.ustaw_serwer("192.168.1.10", 8080)
-                # z creds OK (tylko rejestracja peera, bez sieci)
-                z.ustaw_serwer("192.168.1.10", 8080, user="w", token="t")
+                # z creds OK — handshake 1.3 (zamockowany) przypina klucz serwera w peers.json
+                pk = "ab" * 32
+                with patch(
+                    "lore.team_sync.zaufaj_serwerowi", return_value={"server_pk": pk}
+                ) as trust:
+                    z.ustaw_serwer("192.168.1.10", 8080, user="w", token="t")
+                trust.assert_called_once()
+                self.assertEqual(z._peers.get(ZespolLore.PEER_DOMYSLNY)["pk"], pk)
         finally:
             for k, v in saved.items():
                 if v is None:

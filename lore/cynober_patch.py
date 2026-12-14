@@ -69,7 +69,7 @@ def read_kafd_vfs_meta(kafd_path: Path | str) -> dict[str, Any]:
     # store_stats połyka wyjątki do {"error": ...} — nie traktuj tego jako pustej mety
     if stats.get("error"):
         err = str(stats["error"])
-        # cynober-db 8.2.5+: nierozpoznany blob → czytelniej „uszkodzony” dla pisarza
+        # cynober-db ≥ 8.2.5 (dziś wymagane 9.0.0): nierozpoznany blob → czytelniej „uszkodzony” dla pisarza
         low = err.lower()
         if "nierozpoznany" in low or "blob" in low or "xor" in low:
             raise RuntimeError(

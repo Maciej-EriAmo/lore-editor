@@ -21,6 +21,7 @@ from lore.backend import (
     _esc,
     _last,
     connect_local,
+    TrustPrompt,
     connect_rpc,
 )
 from lore.history import LoreHistoria, SnapshotInfo
@@ -95,11 +96,20 @@ class LoreStore:
         project_dir: str | Path | None = None,
         user: Optional[str] = None,
         token: Optional[str] = None,
+        server_pk: Optional[str] = None,
+        trust_prompt: Optional[TrustPrompt] = None,
     ) -> "LoreStore":
         paths = ProjectPaths.discover(project, project_dir)
         store = cls(
             connect_rpc(
-                host, port, profile=profile, user=user, token=token, login=True
+                host,
+                port,
+                profile=profile,
+                user=user,
+                token=token,
+                login=True,
+                server_pk=server_pk,
+                trust_prompt=trust_prompt,
             ),
             paths,
         )
@@ -225,10 +235,10 @@ class LoreStore:
     def tryb_lokalny(self) -> bool:
         return isinstance(self._backend, LocalLoreBackend)
 
-    def zespol(self) -> ZespolLore:
+    def zespol(self, *, trust_prompt: Optional[TrustPrompt] = None) -> ZespolLore:
         if not self.tryb_lokalny():
             raise LoreBackendError("Sync plików wymaga trybu lokalnego (bez --rpc).")
-        return ZespolLore(self._paths)
+        return ZespolLore(self._paths, trust_prompt=trust_prompt)
 
     # ── Encje lore ────────────────────────────────────────────────────────
 
@@ -701,7 +711,7 @@ class LoreStore:
             )
             if client is None or not callable(getattr(client, "put_media", None)):
                 raise LoreBackendError(
-                    "Klient RPC bez put_media — zainstaluj cynober-db≥8.0 "
+                    "Klient RPC bez put_media — zainstaluj cynober-db≥9.0 "
                     "(pip install -e path/to/DBase)."
                 )
             if not getattr(client, "kafs_enabled", False):

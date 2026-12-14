@@ -31,10 +31,13 @@ def _open_lore(
     *,
     rpc_user: str | None = None,
     rpc_token: str | None = None,
+    server_pk: str | None = None,
 ):
     from lore.store import LoreStore
 
     if rpc:
+        from lore.trust_dialog import tk_trust_prompt
+
         return LoreStore.open_rpc(
             project,
             host=host,
@@ -43,6 +46,9 @@ def _open_lore(
             project_dir=project_dir,
             user=rpc_user,
             token=rpc_token,
+            server_pk=server_pk,
+            # Nieznany serwer: odcisk potwierdza pisarz w oknie (TOFU, Cynober-Secure-1.3)
+            trust_prompt=tk_trust_prompt(),
         )
     return LoreStore.open_local(project, project_dir=project_dir)
 
@@ -58,6 +64,7 @@ def _run_standalone(
     initial_files: list[str],
     rpc_user: str | None = None,
     rpc_token: str | None = None,
+    server_pk: str | None = None,
 ) -> None:
     from lore.editor_window import run_editor_window
 
@@ -72,6 +79,7 @@ def _run_standalone(
         profile,
         rpc_user=rpc_user,
         rpc_token=rpc_token,
+        server_pk=server_pk,
     )
     # Dialogi „Otwórz…” i względne ścieżki plików — w katalogu projektu
     try:
@@ -144,6 +152,13 @@ def main() -> None:
         help="Token RPC; albo LORE_RPC_TOKEN / profil token",
     )
     parser.add_argument(
+        "--server-pk",
+        default=None,
+        metavar="HEX",
+        help="Klucz serwera (pk 64 hex lub node_id 32 hex) — przypięty zamiast pytania "
+        "o odcisk; albo LORE_RPC_SERVER_PK / server_pk w profilu",
+    )
+    parser.add_argument(
         "--locale",
         default=None,
         metavar="CODE",
@@ -186,6 +201,7 @@ def main() -> None:
         initial_files=resolved_initial,
         rpc_user=args.rpc_user,
         rpc_token=args.rpc_token,
+        server_pk=args.server_pk,
     )
 
 

@@ -111,6 +111,15 @@ _PL_UI: Dict[str, str] = {
     "panel.disconnect_title": "Rozłącz — „{name}”",
     "panel.no_relations": "„{name}” nie ma żadnych relacji.",
     "panel.chapter_ref": "rozdział „{file}”",
+    "trust.title": "Nieznany serwer Cynober",
+    "trust.body": (
+        "Pierwsze połączenie z serwerem {address}.\n\n"
+        "Odcisk klucza serwera:\n{fingerprint}\n\n"
+        "Porównaj go z odciskiem podanym przez administratora serwera "
+        "(linia startowa serwera albo polecenie TOŻSAMOŚĆ WĘZŁA).\n\n"
+        "Zaufać temu serwerowi? Klucz zostanie zapamiętany — jego późniejsza "
+        "zmiana zablokuje połączenie."
+    ),
     "panel.unlink": "Odłącz od rozdziału",
     "panel.edit_entry": "Edytuj wpis",
     "panel.media_box": "Media (zdjęcie / dźwięk / film)",

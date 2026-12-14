@@ -96,6 +96,8 @@
   "panel.disconnect_title": "Disconnect — “{name}”",
   "panel.no_relations": "“{name}” has no relations.",
   "panel.chapter_ref": "chapter “{file}”",
+  "trust.title": "Unknown Cynober server",
+  "trust.body": "First connection to server {address}.\n\nServer key fingerprint:\n{fingerprint}\n\nCompare it with the fingerprint from the server's administrator (server start-up line or the TOŻSAMOŚĆ WĘZŁA command).\n\nTrust this server? The key will be remembered — if it changes later, the connection will be blocked.",
   "panel.unlink": "Unlink from chapter",
   "panel.edit_entry": "Edit entry",
   "panel.media_box": "Media (photo / audio / video)",
