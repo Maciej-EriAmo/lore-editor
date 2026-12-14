@@ -4,6 +4,10 @@ Format: skrót dla deweloperów i pisarzy. Szczegóły w README / F1.
 
 ## 0.8.0
 
+### Źródło silnika — GitHub, nie PyPI
+- `cynober-db` przypięty w `pyproject.toml` do commita [`87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27) (DBase 9.0.0) przez `git+https`. Projekt `cynober-db` na PyPI jest poza kontrolą autora — wymaganie `>=9.0.0` mogłoby pobrać stamtąd obcy pakiet.
+- `build_nuitka.ps1` / `install_writer.ps1` / README / F1: instalacja wyłącznie z GitHuba; usunięte wskazówki PyPI.
+
 ### Silnik — cynober-db 9.0.0 (Cynober-Secure-1.3)
 - Wymaganie **cynober-db ≥ 9.0.0**. Zmiana niekompatybilna w sieci: serwer 9.x odrzuca klientów 1.2, a klient 9.x nie gada z serwerem 8.x — aktualizuj serwer i wszystkich klientów razem. Tryb lokalny (bez `--rpc`) bez zmian.
 - Połączenie RPC przez `CynoberClient(server_pk=…, trust_prompt=…)` — `cynober_client.connect()` z 9.0.0 nie przekazuje pinu ani pytania, więc lore-editor składa klienta sam (`lore.backend.otworz_klienta_rpc`).
@@ -17,7 +21,7 @@ Format: skrót dla deweloperów i pisarzy. Szczegóły w README / F1.
 ### Release / dokumentacja
 - `scripts/build_nuitka.ps1` / `install_writer.ps1`: pin `cynober-db>=9.0.0`; `karmazyn_identity` jawnie w paczce.
 - `scripts/dev/verify_standalone.ps1` (zamiast `verify_standalone_079.ps1`): wersja z `pyproject.toml`, sprawdza też `karmazyn_identity`.
-- Checklista release: instalacja 9.0.0 z DBase, gdy brak na PyPI; smoke `--rpc` z oknem zaufania.
+- Checklista release: cynober-db z GitHuba (sprawdzenie `direct_url.json`); smoke `--rpc` z oknem zaufania.
 - README / README_EN / F1 PL+EN / docs kierunków i pluginów: wersja 0.8.0, cynober-db 9.0.0, Cynober-Secure-1.3, zaufanie serwera.
 
 ### Testy
@@ -25,8 +29,7 @@ Format: skrót dla deweloperów i pisarzy. Szczegóły w README / F1.
 
 ### Upgrade u pisarza
 ```powershell
-pip install -U "cynober-db>=9.0.0"        # gdy brak na PyPI: pip install -U C:\Users\drwis\DBase
-pip install -U -e C:\Users\drwis\lore-editor
+pip install -U -e C:\Users\drwis\lore-editor   # cynober-db 9.0.0 z GitHuba (pyproject.toml)
 python run_lore_editor.py --rpc --host ADRES   # pierwszy raz: potwierdź odcisk serwera
 ```
 
@@ -46,14 +49,13 @@ python run_lore_editor.py --rpc --host ADRES   # pierwszy raz: potwierdź odcisk
 
 ### Upgrade u pisarza
 ```powershell
-pip install -U "cynober-db>=8.2.5"
 pip install -U -e C:\Users\drwis\lore-editor   # albo pip z wheel 0.7.9
 python run_lore_editor.py
 ```
 **Standalone (bez Pythona):** `.\scripts\build_nuitka.ps1` potem `.\scripts\install_standalone.ps1`  
 albo rozpakuj `dist\LoreEditor-0.7.9-win64.zip`.
 
-**Nie** zostawiaj 8.2.4 z PyPI — brak `cynober_paths`.
+*(Od 0.8.0 silnik instaluje się wyłącznie z GitHuba — dawne polecenia `pip install cynober-db` z PyPI usunięte; projekt na PyPI jest poza kontrolą autora.)*
 
 ## 0.7.8
 

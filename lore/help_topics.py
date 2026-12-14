@@ -546,9 +546,10 @@ Instalacja (pisarz — bez Pythona):
   Powieść: %USERPROFILE%\\dokumenty\\lore (nie folder instalacji)
 
 Instalacja (dev — z Pythonem):
-  pip install -U "cynober-db>=9.0.0"
-  # Windows bez PATH: python -m cynober_server
   pip install -e .
+    (silnik cynober-db 9.0.0 z GitHuba: https://github.com/Maciej-EriAmo/DBase, commit 87916bd;
+     NIE instaluj cynober-db z PyPI — projekt poza kontrolą autora)
+  # Windows bez PATH: python -m cynober_server
   lore-editor
   albo: .\\scripts\\install_writer.ps1
 

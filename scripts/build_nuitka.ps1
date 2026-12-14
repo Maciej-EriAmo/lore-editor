@@ -1,5 +1,5 @@
 # Budowa samodzielnej aplikacji Lore Editor (Nuitka standalone)
-# Wymaga: Python 3.10+, pip install cynober-db python-docx spylls
+# Wymaga: Python 3.10+; cynober-db 9.0.0 z GitHuba (DBase), python-docx, spylls
 # Wynik: dist\run_lore_editor.dist\  oraz  dist\LoreEditor-<ver>-win64.zip
 param(
     [switch]$OneFile,
@@ -26,7 +26,8 @@ Write-Host "=== Lore Editor $Version - Nuitka standalone ===" -ForegroundColor C
 # pip pisze ostrzezenia na stderr - nie przerywaj buildu
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
-python -m pip install --upgrade "nuitka" "ordered-set" "zstandard" "cynober-db>=9.0.0" "python-docx>=1.1.0" "spylls>=0.1.7"
+# cynober-db wyłącznie z GitHuba (commit jak w pyproject.toml) — NIE z PyPI
+python -m pip install --upgrade "nuitka" "ordered-set" "zstandard" "cynober-db @ git+https://github.com/Maciej-EriAmo/DBase.git@87916bd0b9ebd33641a0eb31e3b0fe418733af27" "python-docx>=1.1.0" "spylls>=0.1.7"
 if ($LASTEXITCODE -ne 0) {
     $ErrorActionPreference = $prevEap
     throw "pip install failed: $LASTEXITCODE"

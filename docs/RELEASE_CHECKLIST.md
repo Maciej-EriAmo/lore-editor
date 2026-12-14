@@ -25,7 +25,9 @@ Select-String -Path pyproject.toml -Pattern 'version\s*='
 python -c "import importlib.metadata as m; print(m.version('cynober-db'))"
 ```
 
-Wymagane: **cynober-db ≥ 9.0.0** (Cynober-Secure-1.3). Gdy 9.0.0 nie ma na PyPI: `pip install -U path\to\DBase` przed buildem — `build_nuitka.ps1` pinuje `>=9.0.0` i bez tego pip się wyłoży.
+Wymagane: **cynober-db 9.0.0** (Cynober-Secure-1.3) z GitHuba — [DBase @ `87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27). `build_nuitka.ps1` instaluje go stamtąd (ten sam commit co `pyproject.toml`). **Nie z PyPI** — projekt na PyPI jest poza kontrolą autora.
+
+Sprawdź źródło: `python -c "from importlib.metadata import distribution as d; print(d('cynober-db').read_text('direct_url.json'))"` → `github.com/Maciej-EriAmo/DBase`, `commit_id` `87916bd…`.
 
 Serwer zespołu też musi być 9.x — 8.x (protokół 1.2) nie połączy się z tym klientem.
 

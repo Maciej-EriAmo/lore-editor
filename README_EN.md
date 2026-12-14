@@ -11,17 +11,23 @@ Play / shot projection: sibling [lore-game](../lore-game/README.md) (same `.kafd
 The lore graph lives in a **dedicated Cynober DB** (**Karmazyn** atom format, `.kafd` file). This is not plain SQL or a generic web API — see [Networking](#networking).
 
 **Version:** **0.8.0** — `lore-editor --version` or **Help → About** (**F1**).  
-**Engine:** cynober-db **≥ 9.0.0** (wire protocol Cynober-Secure-1.3 — server must be 9.x too). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Engine:** cynober-db **9.0.0** from GitHub — [Maciej-EriAmo/DBase @ `87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27) (wire protocol Cynober-Secure-1.3 — server must be 9.x too). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Install
 
 ```bash
-pip install -U "cynober-db>=9.0.0"
 pip install -e .
 ```
 
-> cynober-db **9.0.0** may not be on PyPI yet — install from a local DBase checkout:
-> `pip install -U path/to/DBase` (or the wheel `DBase/dist/cynober_db-9.0.0-py3-none-any.whl`).
+`pip install -e .` pulls the **cynober-db 9.0.0 engine from GitHub** — `pyproject.toml` pins
+commit [`87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27) of [Maciej-EriAmo/DBase](https://github.com/Maciej-EriAmo/DBase). By hand:
+
+```bash
+pip install "cynober-db @ git+https://github.com/Maciej-EriAmo/DBase.git@87916bd0b9ebd33641a0eb31e3b0fe418733af27"
+```
+
+> **Do not install `cynober-db` from PyPI** — the PyPI project is not under the author's control.
+> The only engine sources are GitHub (above) or a local DBase clone (`pip install -e path/to/DBase`).
 > 9.0.0 changes the wire protocol (Cynober-Secure-1.3): server and all clients must be 9.x.
 
 Dependencies include:
@@ -223,7 +229,7 @@ lore-editor --rpc --host 192.168.1.10 --rpc-user writer --rpc-token secret
 
 Trusted LAN/VPN only — do not expose cynober-server on the public internet without a tunnel. Prefer env/profile over `--rpc-token` (visible in process list).
 
-**cynober-db:** require **≥ 9.0.0** (KAFS, HSL1 encrypt, `cynober_paths` in wheel, `session_info`, health l0/kpc). Local: `pip install -e path/to/DBase`.
+**cynober-db:** **9.0.0** from GitHub ([DBase @ `87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27)) — KAFS, HSL1 encrypt, `session_info`, health l0/kpc, Cynober-Secure-1.3. Local: `pip install -e path/to/DBase`.
 
 If `cynober-server` is not on PATH (Windows): `python -m cynober_server`.
 

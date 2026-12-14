@@ -11,17 +11,23 @@ Projekcja gry i ujęcia: sibling [lore-game](../lore-game/README.md) (ten sam `.
 Graf lore opiera się na **dedykowanej bazie Cynober DB** (format atomów **Karmazyn**, plik `.kafd`). To nie jest zwykła sieć ani SQL — szczegóły w sekcji [Komunikacja i sieć](#komunikacja-i-sieć).
 
 **Wersja:** **0.8.0** — `lore-editor --version` lub **Pomoc → O programie** (**F1**).  
-**Silnik:** cynober-db **≥ 9.0.0** (protokół sieciowy Cynober-Secure-1.3 — serwer też 9.x). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Silnik:** cynober-db **9.0.0** z GitHuba — [Maciej-EriAmo/DBase @ `87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27) (protokół sieciowy Cynober-Secure-1.3 — serwer też 9.x). Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Instalacja
 
 ```bash
-pip install -U "cynober-db>=9.0.0"
 pip install -e .
 ```
 
-> cynober-db **9.0.0** może jeszcze nie być na PyPI — wtedy z lokalnego repo DBase:
-> `pip install -U path/to/DBase` (albo wheel `DBase/dist/cynober_db-9.0.0-py3-none-any.whl`).
+`pip install -e .` dociąga silnik **cynober-db 9.0.0 z GitHuba** — `pyproject.toml` wskazuje
+commit [`87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27) repozytorium [Maciej-EriAmo/DBase](https://github.com/Maciej-EriAmo/DBase). Ręcznie:
+
+```bash
+pip install "cynober-db @ git+https://github.com/Maciej-EriAmo/DBase.git@87916bd0b9ebd33641a0eb31e3b0fe418733af27"
+```
+
+> **Nie instaluj `cynober-db` z PyPI** — projekt na PyPI nie jest pod kontrolą autora.
+> Jedyne źródło silnika to GitHub (powyżej) albo lokalny klon DBase (`pip install -e path/to/DBase`).
 > 9.0.0 zmienia protokół sieciowy (Cynober-Secure-1.3): serwer i klienci muszą być 9.x.
 
 Zależności obejmują m.in.:
@@ -275,7 +281,7 @@ Profil połączenia (host, port, HSS, opcjonalnie `user`/`token`) — `~/.karmaz
 
 **Uwaga bezpieczeństwa:** transport to protokół Karmazyn (HSS), nie „goły HTTP”, ale to nadal **zaufana sieć LAN** — nie wystawiaj cynober-server na publiczny internet bez tunelu/VPN. Token w `--rpc-token` widać w liście procesów; preferuj env / profil.
 
-**Wymagania cynober-db:** **≥ 9.0.0** (KAFS, HSL1 encrypt, `cynober_paths` w wheel, `session_info`, ZDROWIE l0/kpc). Lokalnie: `pip install -e path/to/DBase`.
+**Wymagania cynober-db:** **9.0.0** z GitHuba ([DBase @ `87916bd`](https://github.com/Maciej-EriAmo/DBase/tree/87916bd0b9ebd33641a0eb31e3b0fe418733af27)) — KAFS, HSL1 encrypt, `session_info`, ZDROWIE l0/kpc, Cynober-Secure-1.3. Lokalnie: `pip install -e path/to/DBase`.
 
 ### Sync zespołu (zakładka Zespół)
 

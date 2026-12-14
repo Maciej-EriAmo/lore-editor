@@ -12,7 +12,7 @@ $RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Write-Host "=== Lore Editor — instalacja ===" -ForegroundColor Cyan
 
 Write-Host "Instalacja pakietów Python..."
-pip install --upgrade "cynober-db>=9.0.0"
+# cynober-db 9.0.0 z GitHuba — przypięty w pyproject.toml (NIE z PyPI)
 pip install --upgrade -e $RepoRoot
 
 $Python = (Get-Command python).Source
