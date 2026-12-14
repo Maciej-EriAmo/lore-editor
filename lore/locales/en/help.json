@@ -41,8 +41,7 @@
   },
   "network": {
     "title": "Network: Karmazyn and Cynober DB",
-    "body": "--rpc connects to cynober-server over the Karmazyn tunnel (not plain HTTP).\nPort 8080 is the secure server, not a REST API.\n\nAuth: non-loopback hosts need user+token (LORE_RPC_USER / LORE_RPC_TOKEN or Team panel).\nMedia over the wire needs kafs-stream (cynober-db ≥ 8.2.5).
-Prefer ≥ 8.2.5 (8.2.4 wheel was broken: missing cynober_paths).\n\nChapters stay local; the lore graph (+ optional media) goes over the network."
+    "body": "--rpc connects to cynober-server over the Karmazyn tunnel (not plain HTTP).\nPort 8080 is the secure server, not a REST API.\n\nAuth: non-loopback hosts need user+token (LORE_RPC_USER / LORE_RPC_TOKEN or Team panel).\nMedia over the wire needs kafs-stream (cynober-db ≥ 8.2.5).\nPrefer ≥ 8.2.5 (8.2.4 wheel was broken: missing cynober_paths).\n\nChapters stay local; the lore graph (+ optional media) goes over the network."
   },
   "about": {
     "title": "About",
